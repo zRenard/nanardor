@@ -1,3 +1,4 @@
 node_modules/
 web/config.php
 *.log
+config/config.prod.php
