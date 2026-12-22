@@ -41,19 +41,34 @@ npm run import
 
 La commande lit `../nanardi/index.html`, ajoute au vote les nouveaux films sans award et affiche leur liste. On peut la relancer à tout moment : les films déjà au vote y restent, même après avoir reçu leur award dans nanardi, et les votes sont conservés.
 
-Pour mettre le site à jour, envoyer ensuite par FTP `web/data/films.json` et `web/assets/posters/`. La base de données n'est pas concernée.
+Pour mettre le site à jour, committer les fichiers générés puis les pousser sur `main` : le déploiement est automatique après validation. La base de données n'est pas concernée.
 
 Pour repartir de zéro l'année suivante, supprimer `web/data/films.json` avant de lancer la commande.
 
 ## Mise en production
 
 1. Sur le [portail développeur Discord](https://discord.com/developers/applications), créer une application. Dans **OAuth2**, ajouter l'URL de redirection `{base_url}/callback` et noter le Client ID et le Client Secret.
-2. Copier `config/config.example.php` vers `web/config.php` (ignoré par git) et le compléter :
-   - `guild_id` réserve le vote aux membres d'un serveur Discord. Vide, tout compte Discord peut voter ;
-   - `admins` contient les identifiants Discord des admins.
+2. Exécuter `database/schema.sql` une fois dans la base, par exemple avec Adminer. Les tables sont préfixées `nanardvote_` et peuvent cohabiter avec celles du bingo. Les déploiements ne modifient pas la base.
+3. Dans GitHub, sous **Settings > Secrets and variables > Actions**, créer les secrets suivants :
 
-   Pour copier un identifiant : activer le mode développeur dans Discord, puis clic droit sur le serveur ou la personne.
-3. Exécuter `database/schema.sql` dans la base, par exemple avec Adminer. Les tables sont préfixées `nanardvote_` et peuvent cohabiter avec celles du bingo.
-4. Envoyer le contenu de `web/` par FTP, `.htaccess` compris, dans le dossier correspondant à `base_url`.
+   | Secret | Valeur |
+   | --- | --- |
+   | `FTP_SERVER` | Nom d'hôte FTPS, sans protocole ni chemin |
+   | `FTP_USERNAME` | Identifiant FTPS |
+   | `FTP_PASSWORD` | Mot de passe FTPS |
+   | `APP_BASE_URL` | URL HTTPS du site, par exemple `https://example.com/nanardor` |
+   | `DB_DSN` | DSN PDO MySQL, par exemple `mysql:host=localhost;dbname=nanardivote;charset=utf8mb4` |
+   | `DB_USERNAME` | Utilisateur de la base |
+   | `DB_PASSWORD` | Mot de passe de la base |
+   | `DISCORD_CLIENT_ID` | Identifiant numérique de l'application Discord |
+   | `DISCORD_CLIENT_SECRET` | Secret de l'application Discord |
+   | `DISCORD_GUILD_ID` | Facultatif : identifiant numérique du serveur Discord autorisé ; absent, tout compte peut voter |
+   | `ADMIN_IDS` | Identifiants Discord numériques des admins, séparés par des virgules |
+
+   Pour copier un identifiant Discord : activer le mode développeur dans Discord, puis clic droit sur le serveur ou la personne.
+4. Le workflow valide les pull requests et les pushes sur `main`. Après réussite des tests, il génère `config.php` depuis les secrets et déploie `web/`, `.htaccess` compris, vers `/www/nanardor/` en FTPS explicite (port 21, certificat valide requis). Il ne nettoie pas l'ensemble du dossier distant.
+5. Pour redéployer après une modification des secrets, lancer **CI et déploiement** depuis l'onglet **Actions**, sur la branche `main`.
+
+Pour un déploiement manuel, copier `config/config.example.php` vers `web/config.php` (ignoré par git), le compléter, puis envoyer le contenu de `web/` sur le serveur.
 
 Le vote est ouvert dès l'installation. Les admins le closent ou le rouvrent depuis la page **Résultats**.

@@ -1,0 +1,78 @@
+name: CI et déploiement
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Vérifier la syntaxe PHP
+        run: find web config tests tools -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Tester la configuration de production
+        run: node --test tests/production-config.test.mjs
+      - name: Exécuter les tests
+        run: npm test
+        env:
+          CONTAINER_ENGINE: docker
+
+  deploy:
+    name: Déploiement FTPS
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: nanardor-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Préparer les fichiers et la configuration
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          DB_DSN: ${{ secrets.DB_DSN }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+          ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/nanardor-deploy"
+          rsync -a --exclude=/config.php web/ "$RUNNER_TEMP/nanardor-deploy/"
+          php tools/build-production-config.php "$RUNNER_TEMP/nanardor-deploy/config.php"
+      - name: Publier le site
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: strict
+          server-dir: /www/nanardor/
+          local-dir: ${{ runner.temp }}/nanardor-deploy/
+          state-name: .ftp-deploy-sync-state.json
