@@ -69,7 +69,7 @@ Pour repartir de zéro l'année suivante, supprimer `web/data/films.json` avant 
    Pour copier un identifiant Discord : activer le mode développeur dans Discord, puis clic droit sur le serveur ou la personne.
 
    Pour les empreintes SFTP, consulter l'hébergeur ou relever les clés avec `ssh-keyscan -p 22 serveur | ssh-keygen -lf - -E sha256`, puis vérifier chaque empreinte auprès de l'hébergeur par un canal fiable avant de l'ajouter au secret.
-4. Le workflow valide les pull requests et les pushes sur `main`. Après réussite des tests, il génère `config.php` depuis les secrets et déploie `web/`, `.htaccess` compris, vers `/www/nanardor/` en SFTP (port 22). Il vérifie la clé du serveur et ne supprime pas les fichiers distants obsolètes.
+4. Le workflow valide les pull requests et les pushes sur `main`. Après réussite des tests, il génère `config.php` depuis les secrets et déploie `web/`, `.htaccess` compris, vers `www/nanardor/` dans le répertoire de connexion SFTP (port 22). Il vérifie la clé du serveur et ne supprime pas les fichiers distants obsolètes.
 5. Pour redéployer après une modification des secrets, lancer **CI et déploiement** depuis l'onglet **Actions**, sur la branche `main`.
 
 Pour un déploiement manuel, copier `config/config.example.php` vers `web/config.php` (ignoré par git), le compléter, puis envoyer le contenu de `web/` sur le serveur.

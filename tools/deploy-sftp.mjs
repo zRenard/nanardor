@@ -26,16 +26,18 @@ export function connectionOptions(env) {
     };
 }
 
-async function main() {
-    if (process.argv.length !== 3) throw new Error('Indiquer le dossier local à déployer.');
-    const options = connectionOptions(process.env);
-    const client = new SftpClient();
+export async function deploy(client, options, localDir) {
     await client.connect(options);
     try {
-        await client.uploadDir(process.argv[2], '/www/nanardor/');
+        await client.uploadDir(localDir, './www/nanardor/');
     } finally {
         await client.end();
     }
+}
+
+async function main() {
+    if (process.argv.length !== 3) throw new Error('Indiquer le dossier local à déployer.');
+    await deploy(new SftpClient(), connectionOptions(process.env), process.argv[2]);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionOptions } from '../tools/deploy-sftp.mjs';
+import { connectionOptions, deploy } from '../tools/deploy-sftp.mjs';
 
 const key = Buffer.from(Array.from({ length: 32 }, (_, i) => i));
 const env = {
@@ -20,4 +20,15 @@ test('la connexion SFTP accepte uniquement une empreinte de serveur configurée'
 test('une empreinte invalide ou un secret manquant empêche le déploiement', () => {
     assert.throws(() => connectionOptions({ ...env, SFTP_HOST_FINGERPRINTS: 'SHA256:invalide' }), /Empreinte SFTP invalide/);
     assert.throws(() => connectionOptions({ ...env, SFTP_PASSWORD: '' }), /SFTP_PASSWORD/);
+});
+
+test('le déploiement cible www dans le répertoire SFTP de connexion', async () => {
+    const calls = [];
+    const client = {
+        async connect() { calls.push('connect'); },
+        async uploadDir(source, destination) { calls.push([source, destination]); },
+        async end() { calls.push('end'); },
+    };
+    await deploy(client, {}, 'site');
+    assert.deepEqual(calls, ['connect', ['site', './www/nanardor/'], 'end']);
 });
