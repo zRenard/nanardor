@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    ports: ["${WEB_PORT:-8090}:80"]
+    volumes:
+      - ./web:/var/www/html:ro
+      - ./config/config.local.php:/etc/nanardivote.php:ro
+    environment:
+      NANARDIVOTE_CONFIG: /etc/nanardivote.php
+    depends_on: [db, fake-discord]
+  db:
+    image: docker.io/library/mariadb:11
+    environment:
+      MARIADB_DATABASE: nanardivote
+      MARIADB_USER: nanardivote
+      MARIADB_PASSWORD: nanardivote
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - db:/var/lib/mysql
+  fake-discord:
+    image: docker.io/library/php:8.2-cli
+    command: php -S 0.0.0.0:80 /app/index.php
+    ports: ["${FAKE_DISCORD_PORT:-8091}:80"]
+    volumes:
+      - ./tests/fake-discord:/app:ro
+volumes:
+  db:

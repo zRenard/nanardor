@@ -1,0 +1,13 @@
+{
+  "name": "nanardi-vote",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "import": "node tools/import-films.mjs",
+    "seed:votes": "node tools/seed-votes.mjs",
+    "test": "node --test tests/vote-filter.test.mjs tests/results-view.test.mjs && bash tests/run.sh"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}
