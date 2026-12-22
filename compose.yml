@@ -19,7 +19,7 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
       - db:/var/lib/mysql
   fake-discord:
-    image: docker.io/library/php:8.2-cli
+    image: docker.io/library/php:8.6-cli
     command: php -S 0.0.0.0:80 /app/index.php
     ports: ["${FAKE_DISCORD_PORT:-8091}:80"]
     volumes:
